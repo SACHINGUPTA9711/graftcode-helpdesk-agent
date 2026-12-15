@@ -1,0 +1,18 @@
+{
+  "name": "graftcode-helpdesk-agent",
+  "version": "1.0.0",
+  "description": "Graftcode Gateway MCP helpdesk ticket manager (Track 1, PS11)",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "graftcode",
+    "gateway",
+    "mcp",
+    "helpdesk"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

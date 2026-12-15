@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "graftcode-helpdesk": {
+      "url": "http://localhost:81/mcp"
+    }
+  }
+}
