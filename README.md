@@ -1,84 +1,199 @@
 # IT Helpdesk Ticket Manager
 
 **Hackathon:** Build with GraftCode  
-**Selected track:** **Track 1: AI Agents & MCP (PS11)**
+**Selected Track:** Track 1 – AI Agents & MCP (PS11)
 
-This project exposes helpdesk ticket operations as MCP tools through Graftcode Gateway (`gg`). It uses Node.js and stores sample and newly created tickets in memory for the lifetime of the running Gateway process.
+## Overview
+
+This project exposes IT helpdesk ticket management operations as MCP tools through GraftCode Gateway.
+
+Built using Node.js, it allows users to create, list, filter, retrieve, update, and close helpdesk tickets through MCP-compatible clients.
+
+The application currently stores sample and newly created tickets in memory during the lifetime of the running Gateway process.
 
 ## Architecture
 
-`index.js` exports the `HelpdeskTicketManager` class, whose five public static methods implement ticket creation, listing/filtering, lookup, status updates, and closure. Graftcode Gateway analyzes the Node.js module and exposes its callable methods over MCP at `http://localhost:81/mcp`. The method JSDoc describes argument and return types; each method returns a JSON-encoded string (an object or array) for portable MCP output. There are no Express/FastAPI routes, REST controllers, or custom MCP server wrappers.
+`index.js` exports the `HelpdeskTicketManager` class, which provides five public static methods:
 
-The service starts with three sample records. Changes exist only in the current process and reset when Gateway restarts. The Gateway also hosts Graftcode Vision for inspecting and trying the discovered methods.
+- `createTicket()` – Create a new helpdesk ticket.
+- `listTickets()` – List and filter tickets by status and priority.
+- `getTicketById()` – Retrieve a ticket using its ID.
+- `updateTicketStatus()` – Update an existing ticket's status.
+- `closeTicket()` – Close a helpdesk ticket.
+
+GraftCode Gateway analyzes the Node.js module and discovers its callable methods, exposing them as MCP tools.
+
+Each method uses JSDoc documentation to describe its arguments and return values. Responses are returned as JSON-encoded strings.
+
+There are no Express/FastAPI routes, REST controllers, or custom MCP server wrappers.
+
+### Data Storage
+
+The application starts with three sample tickets. New tickets and modifications are stored in memory and reset when the Gateway process restarts.
 
 ## Requirements
 
 - Windows PowerShell
-- Node.js 20+ (for `node --test`)
-- The included `gg.exe`
-- A Graftcode Project Key from [Graftcode Portal](https://portal.graftcode.com/) for project registration and portal visibility. The Gateway can also run locally without a key.
+- Node.js 20+
+- npm
+- GraftCode Gateway CLI
+- GraftCode Project Key (optional for local execution)
 
-## Local setup
+## Local Setup
 
-From the project directory:
+### 1. Clone the Repository
 
-1. Gateway is included as `gg.exe`. If you need to install the Graftcode CLI separately, run `iwr grft.dev/get | iex` in PowerShell, then reopen the terminal.
+```bash
+git clone https://github.com/SACHINGUPTA9711/graftcode-helpdesk-agent.git
+cd graftcode-helpdesk-agent
+```
 
-2. Create `.env` from the example only if it does not already exist, then add or verify your Project Key:
+### 2. Install GraftCode CLI
 
-   ```powershell
-   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-   notepad .env
-   ```
+Open PowerShell and execute:
 
-   Replace the placeholder value with your key. Keep `.env` private; it is ignored by Git.
+```powershell
+iwr grft.dev/get | iex
+```
 
-3. Load the key from `.env` into the current PowerShell process and start Gateway:
+Reopen your terminal after installation.
 
-   ```powershell
-   $keyLine = Get-Content .env | Where-Object { $_ -match '^GC_PROJECT_KEY=' } | Select-Object -First 1
-   $env:GC_PROJECT_KEY = ($keyLine -replace '^GC_PROJECT_KEY=', '').Trim().Trim('"').Trim("'")
-   if (-not $env:GC_PROJECT_KEY -or $env:GC_PROJECT_KEY -eq 'your_graftcode_project_key_here') { throw 'Set a real GC_PROJECT_KEY in .env before starting Gateway.' }
-   .\gg.exe . --runtime nodejs
-   ```
+### 3. Install Project Dependencies
 
-   Gateway reads `GC_PROJECT_KEY` from its process environment; it does not load `.env` files itself. `gg.exe .` hosts the current package with its default HTTP port (81) and WebSocket/Vision port (80). To run without portal registration, omit the first two PowerShell lines and run `.\gg.exe . --runtime nodejs`.
+```powershell
+npm install
+```
 
-4. Confirm the methods are discovered in [Graftcode Vision](http://localhost:80/GV). Its “Try it out” action can call the methods directly.
+### 4. Configure Environment Variables (Optional)
 
-5. Connect an MCP client to `http://localhost:81/mcp`:
+If you have a GraftCode Project Key, create your `.env` file:
 
-   - **Cursor:** Add the contents of [`mcp-config.example.json`](./mcp-config.example.json) under Cursor's MCP server configuration, then reload the MCP server.
-   - **Claude Desktop:** Add the same `mcpServers` entry to Claude Desktop's MCP configuration and restart Claude Desktop. If your installed Desktop version supports only stdio servers, use this equivalent bridge configuration:
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
 
-     ```json
-     {
-       "mcpServers": {
-         "graftcode-helpdesk": {
-           "command": "npx",
-           "args": ["-y", "mcp-remote", "http://localhost:81/mcp"]
-         }
-       }
-     }
-     ```
+Add your Project Key:
 
-6. Run the local service tests in another terminal:
+```env
+GC_PROJECT_KEY=your_graftcode_project_key_here
+```
 
-   ```powershell
-   npm test
-   ```
+Keep `.env` private. Never commit it to GitHub.
 
-## Example agent prompts
+### 5. Start GraftCode Gateway
 
-- “List all open helpdesk tickets, showing their IDs, priorities, and requesters.”
-- “Create a high-priority ticket for Priya Shah: the shared printer is offline on the third floor.”
-- “Move ticket HD-1002 to in progress, then show me the updated ticket.”
-- “Close ticket HD-1003 and confirm its final status.”
+For local execution without portal registration:
 
-## MCP tools
+```powershell
+gg . --runtime nodejs --port 8090
+```
 
-- `createTicket(title, description, requester, priority)`
-- `listTickets(status, priority)` — both arguments are required; use `ALL` for either filter to include all values.
-- `getTicketById(id)`
-- `updateTicketStatus(id, status)` — statuses: `OPEN`, `IN_PROGRESS`, `RESOLVED`; use `closeTicket` to close.
-- `closeTicket(id)`
+If using a Project Key, load it into the current PowerShell session first:
+
+```powershell
+$keyLine = Get-Content .env | Where-Object { $_ -match '^GC_PROJECT_KEY=' } | Select-Object -First 1
+$env:GC_PROJECT_KEY = ($keyLine -replace '^GC_PROJECT_KEY=', '').Trim().Trim('"').Trim("'")
+
+gg . --runtime nodejs --port 8090
+```
+
+The port 8090 was used in the development environment because port 80 was occupied.
+
+### 6. Open Graftcode Vision
+
+Visit:
+
+http://localhost:8090
+
+Use Graftcode Vision to inspect and execute the discovered methods.
+
+### 7. Run Tests
+
+Open another terminal in the project directory:
+
+```powershell
+npm test
+```
+
+## MCP Configuration
+
+The MCP endpoint in the original project configuration is:
+
+```text
+http://localhost:81/mcp
+```
+
+Example configuration:
+
+```json
+{
+  "mcpServers": {
+    "graftcode-helpdesk": {
+      "url": "http://localhost:81/mcp"
+    }
+  }
+}
+```
+
+Use this configuration in an MCP-compatible client after confirming that the MCP endpoint is available.
+
+## Example Agent Prompts
+
+Try these prompts with an MCP-compatible AI client:
+
+- List all open helpdesk tickets, showing their IDs, priorities, and requesters.
+- Create a high-priority ticket for Priya Shah: the shared printer is offline on the third floor.
+- Move ticket HD-1002 to in progress, then show me the updated ticket.
+- Close ticket HD-1003 and confirm its final status.
+
+## Available MCP Tools
+
+| Tool | Description |
+|---|---|
+| `createTicket(title, description, requester, priority)` | Creates a new ticket |
+| `listTickets(status, priority)` | Lists and filters tickets |
+| `getTicketById(id)` | Retrieves a ticket |
+| `updateTicketStatus(id, status)` | Updates ticket status |
+| `closeTicket(id)` | Closes a ticket |
+
+### Supported Priorities
+
+- LOW
+- MEDIUM
+- HIGH
+- URGENT
+
+### Supported Statuses
+
+- OPEN
+- IN_PROGRESS
+- RESOLVED
+- CLOSED
+
+## Testing
+
+The project includes automated tests using Node.js's built-in test runner.
+
+Run:
+
+```powershell
+npm test
+```
+
+**Latest test results:**
+- Total tests: 3
+- Passed: 3
+- Failed: 0
+
+## Limitations
+
+- Ticket data is stored in memory.
+- Data resets when Gateway restarts.
+- No persistent database is currently configured.
+
+## Author
+
+Sachin Gupta
+
+**GitHub:** https://github.com/SACHINGUPTA9711
